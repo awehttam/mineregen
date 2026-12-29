@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "mineregen",
+	"version": "${version}",
+	"name": "MineRegen",
+	"description": "Regenerates naturally generated ores after players mine them.",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dev.mineregen.MineRegen"]
+	},
+	"mixins": ["mineregen.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
