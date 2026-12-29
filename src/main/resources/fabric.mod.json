@@ -4,6 +4,8 @@
 	"version": "${version}",
 	"name": "MineRegen",
 	"description": "Regenerates naturally generated ores after players mine them.",
+	"authors": ["awehttam"],
+	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
 		"main": ["dev.mineregen.MineRegen"]
