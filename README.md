@@ -34,7 +34,7 @@ Timers count game time, so they pause while the server is off. Pending respawns 
 
 ## Configuration
 
-`config/mineregen.json` is created on first start. Restart the server after editing it.
+`config/mineregen.json` is created on first start. After editing it, run `/mineregen reload` or restart the server.
 
 | Ore            | Default delay |
 |----------------|---------------|
@@ -69,13 +69,18 @@ Each entry has a delay in `minutes` and the list of `blocks` it applies to:
 - Set `minutes` to `0` to stop an ore from respawning. Decimals such as `0.5` are allowed.
 - Add entries or block IDs to cover modded ores.
 - Only the ores listed in the file respawn. The example above is shortened, so using it as-is would turn off all the others.
-- If the file can't be read, the defaults are used and the error is logged.
+- If the file can't be read at server start, the defaults are used and the error is logged.
 
 ## Commands
 
 `/mineregen` lists each configured ore with its delay and block IDs. Any player can run it, as can the server console.
 
-It shows the configuration loaded at server start, so later edits to the file appear after a restart.
+It shows the configuration currently in use, so later edits to the file appear after a reload or restart.
+
+`/mineregen reload` reloads `config/mineregen.json`. It can be run from the server console or by players with operator permission level 2 or higher.
+
+- If the file can't be read, the current configuration stays in use and the error is logged.
+- Ores already waiting to respawn keep their original time, even if their delay changed or was set to `0`.
 
 ## Building
 

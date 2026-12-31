@@ -26,26 +26,36 @@ final class Config {
 	record Ore(double minutes, List<String> blocks) {
 	}
 
+	/** Reads the config file, falling back to the defaults if it can't be read. */
 	static Config load() {
-		Path path = FabricLoader.getInstance().getConfigDir().resolve("mineregen.json");
-		Config config = defaults();
-
 		try {
-			if (Files.exists(path)) {
-				config = GSON.fromJson(Files.readString(path), Config.class);
-			} else {
-				Files.createDirectories(path.getParent());
-				Files.writeString(path, GSON.toJson(config));
-			}
-
-			config.delays = config.delays();
-			return config;
+			return read();
 		} catch (IOException | RuntimeException e) {
-			MineRegen.LOGGER.error("Could not load {}, using default respawn times", path, e);
-			config = defaults();
+			MineRegen.LOGGER.error("Could not load {}, using default respawn times", path(), e);
+			Config config = defaults();
 			config.delays = config.delays();
 			return config;
 		}
+	}
+
+	/** Reads the config file, first creating it with the defaults if it is missing. */
+	static Config read() throws IOException {
+		Path path = path();
+		Config config = defaults();
+
+		if (Files.exists(path)) {
+			config = GSON.fromJson(Files.readString(path), Config.class);
+		} else {
+			Files.createDirectories(path.getParent());
+			Files.writeString(path, GSON.toJson(config));
+		}
+
+		config.delays = config.delays();
+		return config;
+	}
+
+	private static Path path() {
+		return FabricLoader.getInstance().getConfigDir().resolve("mineregen.json");
 	}
 
 	private Map<Block, Long> delays() {

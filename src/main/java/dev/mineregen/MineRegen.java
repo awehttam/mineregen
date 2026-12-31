@@ -1,5 +1,6 @@
 package dev.mineregen;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Map;
 import net.fabricmc.api.ModInitializer;
@@ -13,6 +14,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,13 +32,14 @@ public final class MineRegen implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
-			config = Config.load();
-			delays = config.delays;
-		});
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> apply(Config.load()));
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-				dispatcher.register(Commands.literal("mineregen").executes(context -> showConfig(context.getSource()))));
+				dispatcher.register(Commands.literal("mineregen")
+						.executes(context -> showConfig(context.getSource()))
+						.then(Commands.literal("reload")
+								.requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
+								.executes(context -> reloadConfig(context.getSource())))));
 
 		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
 			if (level instanceof ServerLevel serverLevel) {
@@ -51,7 +55,27 @@ public final class MineRegen implements ModInitializer {
 		});
 	}
 
-	/** Shows the configuration loaded at server start, which may differ from the file if it was edited since. */
+	private static void apply(Config loaded) {
+		config = loaded;
+		delays = loaded.delays;
+	}
+
+	/** Keeps the current configuration if the file can't be read. Ores already pending keep their due time. */
+	private static int reloadConfig(CommandSourceStack source) {
+		try {
+			apply(Config.read());
+		} catch (IOException | RuntimeException e) {
+			LOGGER.error("Could not reload the configuration", e);
+			source.sendFailure(Component.literal(
+					"Could not reload MineRegen configuration, keeping the current one. See the server log."));
+			return 0;
+		}
+
+		source.sendSuccess(() -> Component.literal("MineRegen configuration reloaded."), true);
+		return 1;
+	}
+
+	/** Shows the configuration in use, which may differ from the file if it was edited since it was loaded. */
 	private static int showConfig(CommandSourceStack source) {
 		StringBuilder text = new StringBuilder("MineRegen respawn delays:");
 
