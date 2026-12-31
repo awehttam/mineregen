@@ -1,12 +1,17 @@
 package dev.mineregen;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
@@ -18,12 +23,19 @@ import org.slf4j.LoggerFactory;
 public final class MineRegen implements ModInitializer {
 	static final Logger LOGGER = LoggerFactory.getLogger("mineregen");
 
+	private static Config config;
 	private static Map<Block, Long> delays = Map.of();
 	private static boolean respawning;
 
 	@Override
 	public void onInitialize() {
-		ServerLifecycleEvents.SERVER_STARTING.register(server -> delays = Config.load());
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+			config = Config.load();
+			delays = config.delays;
+		});
+
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+				dispatcher.register(Commands.literal("mineregen").executes(context -> showConfig(context.getSource()))));
 
 		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
 			if (level instanceof ServerLevel serverLevel) {
@@ -37,6 +49,22 @@ public final class MineRegen implements ModInitializer {
 				respawnDueOres(level);
 			}
 		});
+	}
+
+	/** Shows the configuration loaded at server start, which may differ from the file if it was edited since. */
+	private static int showConfig(CommandSourceStack source) {
+		StringBuilder text = new StringBuilder("MineRegen respawn delays:");
+
+		config.ores.forEach((name, ore) -> {
+			String delay = ore.minutes() > 0
+					? BigDecimal.valueOf(ore.minutes()).stripTrailingZeros().toPlainString() + " min"
+					: "disabled";
+			text.append('\n').append(name).append(": ").append(delay)
+					.append(" (").append(String.join(", ", ore.blocks()).replace("minecraft:", "")).append(')');
+		});
+
+		source.sendSuccess(() -> Component.literal(text.toString()), false);
+		return config.ores.size();
 	}
 
 	/** Called for every block that changes during play. */

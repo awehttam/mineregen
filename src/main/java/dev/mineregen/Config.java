@@ -20,11 +20,13 @@ final class Config {
 
 	Map<String, Ore> ores = new LinkedHashMap<>();
 
+	/** Respawn delay in ticks for every configured block. A delay of 0 or less disables respawning. */
+	transient Map<Block, Long> delays;
+
 	record Ore(double minutes, List<String> blocks) {
 	}
 
-	/** Respawn delay in ticks for every configured block. A delay of 0 or less disables respawning. */
-	static Map<Block, Long> load() {
+	static Config load() {
 		Path path = FabricLoader.getInstance().getConfigDir().resolve("mineregen.json");
 		Config config = defaults();
 
@@ -36,10 +38,13 @@ final class Config {
 				Files.writeString(path, GSON.toJson(config));
 			}
 
-			return config.delays();
+			config.delays = config.delays();
+			return config;
 		} catch (IOException | RuntimeException e) {
 			MineRegen.LOGGER.error("Could not load {}, using default respawn times", path, e);
-			return defaults().delays();
+			config = defaults();
+			config.delays = config.delays();
+			return config;
 		}
 	}
 
