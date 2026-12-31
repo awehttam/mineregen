@@ -71,6 +71,12 @@ Each entry has a delay in `minutes` and the list of `blocks` it applies to:
 - Only the ores listed in the file respawn. The example above is shortened, so using it as-is would turn off all the others.
 - If the file can't be read, the defaults are used and the error is logged.
 
+## Commands
+
+`/mineregen` lists each configured ore with its delay and block IDs. Any player can run it, as can the server console.
+
+It shows the configuration loaded at server start, so later edits to the file appear after a restart.
+
 ## Building
 
 With JDK 25:
